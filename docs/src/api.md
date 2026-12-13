@@ -1,5 +1,13 @@
 # API Reference
 
+## Physical Constants
+```@docs
+SIGMA
+G_ACCEL
+GAMMA
+T0_K
+```
+
 ## Psychrometrics, ISA & Numerics
 ```@docs
 bisect

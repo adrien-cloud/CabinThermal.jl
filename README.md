@@ -1,6 +1,7 @@
 # CabinThermal.jl
 
 [![CI](https://github.com/adrien-cloud/CabinThermal.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/adrien-cloud/CabinThermal.jl/actions/workflows/CI.yml)
+[![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://adrien-cloud.github.io/CabinThermal.jl/dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A lightweight, general-purpose Julia package for steady-state **cabin, vehicle, and enclosure thermal & HVAC modeling**, powered by [`CoolProp.jl`](https://github.com/CoolProp/CoolProp.jl).

@@ -1,9 +1,16 @@
 # Psychrometrics, ISA atmosphere & lightweight numerical helpers
 
-const SIGMA   = 5.670374419e-8   # [W/(m^2*K^4)] Stefan-Boltzmann constant
-const G_ACCEL = 9.80665          # [m/s^2] standard gravity
-const GAMMA   = 1.4              # [-] specific heat ratio of dry air
-const T0_K    = 273.15           # [K] 0 degC offset
+"Stefan–Boltzmann constant `σ = 5.670374419e-8` [W/(m²·K⁴)]."
+const SIGMA   = 5.670374419e-8
+
+"Standard gravitational acceleration `g = 9.80665` [m/s²]."
+const G_ACCEL = 9.80665
+
+"Specific heat ratio of dry air `γ = c_p / c_v = 1.4` [-]."
+const GAMMA   = 1.4
+
+"Celsius-to-Kelvin offset `273.15` [K] (`T_K = t_C + T0_K`)."
+const T0_K    = 273.15
 
 """
     bisect(f, a, b; n=60)
