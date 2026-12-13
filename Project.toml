@@ -1,0 +1,17 @@
+name = "CabinThermal"
+uuid = "833402c1-0024-46d2-b0dc-6ea990ead9c3"
+authors = ["adrien-cloud <64351337+adrien-cloud@users.noreply.github.com>"]
+version = "0.1.0"
+
+[deps]
+CoolProp = "e084ae63-2819-5025-826e-f8e611a84251"
+
+[compat]
+CoolProp = "0.1, 0.2"
+julia = "1.9"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
