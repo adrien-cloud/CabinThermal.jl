@@ -3,29 +3,48 @@
 """
     stagnation_temp(T_a, Ma)
 
-Total (stagnation) air temperature [K] for static temperature `T_a` [K] and Mach number `Ma`.
+Compute total (stagnation) air temperature [K] for static ambient temperature `T_a` [K]
+and flight Mach number `Ma`:
+
+```math
+T_T = T_a \\left(1 + \\frac{\\gamma - 1}{2}\\,\\mathrm{Ma}^2\\right)
+```
 """
 stagnation_temp(T_a, Ma) = T_a * (1.0 + 0.5 * (GAMMA - 1.0) * Ma^2)
 
 """
     eckert_ref_temp(T_a, T_T)
 
-Eckert reference temperature [K] for evaluating compressible turbulent boundary-layer properties.
+Compute Eckert's reference temperature [K] for evaluating variable air properties inside
+a compressible turbulent boundary layer:
+
+```math
+T^* = \\frac{T_a + T_T}{2} + 0.22\\,(T_T - T_a)
+```
 """
 eckert_ref_temp(T_a, T_T) = 0.5 * (T_a + T_T) + 0.22 * (T_T - T_a)
 
 """
     adiabatic_wall_temp(T_a, T_T, Pr_star)
 
-Adiabatic wall (recovery) temperature [K] for a turbulent boundary layer (`r = Pr^(1/3)`).
+Compute the adiabatic wall (recovery) temperature [K] for a turbulent boundary layer
+with recovery factor `r = Pr(T*)^(1/3)`:
+
+```math
+T_{\\text{aw}} = T_a + \\mathrm{Pr}(T^*)^{1/3}\\,(T_T - T_a)
+```
 """
 adiabatic_wall_temp(T_a, T_T, Pr_star) = T_a + Pr_star^(1/3) * (T_T - T_a)
 
 """
     bleed_temp(T_T, pi_c)
 
-Isentropic compressor bleed air temperature [K] from stagnation temperature `T_T` [K]
-and compression ratio `pi_c`.
+Compute isentropic engine compressor bleed air temperature [K] from stagnation temperature
+`T_T` [K] and compression ratio `pi_c`:
+
+```math
+T_{\\text{bleed}} = T_T\\,\\pi_c^{(\\gamma - 1)/\\gamma}
+```
 """
 bleed_temp(T_T, pi_c) = T_T * pi_c^((GAMMA - 1.0) / GAMMA)
 
@@ -33,10 +52,27 @@ bleed_temp(T_T, pi_c) = T_T * pi_c^((GAMMA - 1.0) / GAMMA)
     solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
                       V_fresh_per_person=282e-3/60, m_fresh_per_person=0.25/60)
 
-Solve the coupled cabin sensible energy, fresh-air ventilation, supply temperature clamping,
-recirculation, and moisture mass balances.
+Solve the coupled cabin sensible energy balance, fresh-air requirement, supply temperature
+clamping (`[cond.T_sup_min, cond.T_sup_max]`), cabin air recirculation, and moisture mass balance.
 
-Returns `(Q_sens_net, m_fresh, CO2_ppm, recirc, T_sup_K, T_sup, m_sup, m_rec, x_sup, x_cab, phi_cab, h_cab_J, h_sup_J)`.
+If 100% fresh air can offset `Q_sens_net = Q_walls + Q_elec + occ.P_sens` within
+`[T_sup_min, T_sup_max]`, the exact supply temperature is solved by [`bisect`](@ref) with zero
+recirculation. Otherwise `T_sup` is clamped to the violated bound and recirculated mass flow
+`m_rec` and cabin humidity `x_cab` are solved via [`fixed_point`](@ref).
+
+# Arguments
+- `cond`: operating condition `NamedTuple`
+- `Q_walls`: total envelope heat transfer [W] (positive into cabin)
+- `Q_elec`: internal electrical/equipment heat dissipation [W]
+- `occ`: occupant `NamedTuple` from [`human_heat_release`](@ref)
+- `m_evap`: evaporated moisture mass flow [kg/s] from [`m_evap_water`](@ref)
+
+# Keyword Arguments
+- `V_fresh_per_person=282e-3/60`: minimum fresh airflow per occupant [m³/s] (default: 282 L/min, FAR/JAR 25.831)
+- `m_fresh_per_person=0.25/60`: minimum fresh dry-air mass flow per occupant [kg/s] (default: 0.25 kg/min)
+
+# Returns
+`(Q_sens_net, m_fresh, CO2_ppm, recirc, T_sup_K, T_sup, m_sup, m_rec, x_sup, x_cab, phi_cab, h_cab_J, h_sup_J)`.
 """
 function solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
                            V_fresh_per_person=282e-3 / 60.0,
@@ -93,9 +129,15 @@ end
 """
     solve_ecs_loads(cond, vent)
 
-Compute the idealized air-handling coil load `Q_coil_tot` [kW] and the air-cycle
-Environmental Control System (ECS) pack/trim mass flows (`m_pack`, `m_trim` [kg/s])
-and thermal loads (`Q_pack`, `Q_aux` [kW]).
+Compute the thermal conditioning power from two perspectives:
+1. **Ideal air-handling coil (`Q_coil_tot` [kW]):** enthalpy difference between the mixed
+   fresh + recirculated stream and the required supply state `(T_sup, x_sup)`.
+2. **Air-cycle ECS (`m_pack`, `m_trim`, `Q_pack`, `Q_aux`):** splits airflow between cold
+   pack outlet air (`cond.T_pack`), hot bleed trim air (`cond.T_bleed`), and auxiliary heating
+   `Q_aux` when hot trim + recirculation alone cannot reach `T_sup`.
+
+# Returns
+`(Q_coil_tot, m_pack, m_trim, Q_pack, Q_aux)` with powers in [kW] and mass flows in [kg/s].
 """
 function solve_ecs_loads(cond, vent)
     h_amb = h_moist(cond.T_amb, cond.P_cab, cond.x_amb)
