@@ -8,6 +8,7 @@ makedocs(
     format    = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true"),
     pages     = [
         "Home"                => "index.md",
+        "How-To Guide"        => "howto.md",
         "User Guide"          => "guide.md",
         "Physics & Equations" => "physics.md",
         "API Reference"       => "api.md",

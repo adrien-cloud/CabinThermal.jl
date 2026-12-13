@@ -94,8 +94,9 @@ See [`examples/cabin_example.jl`](examples/cabin_example.jl) for a complete, int
 
 ## Documentation
 
-- Full API reference and user guide live in [`docs/`](docs/) (built with `Documenter.jl`).
-- In Julia or Pluto, use `?function_name` (e.g., `?solve_envelope`, `?solve_ventilation`) to inspect docstrings directly.
+- **[How-To Guide](docs/src/howto.md)** — step-by-step student tutorial (geometry, wall layups, operating conditions, clothing & ventilation norms, parametric sweeps, sanity checks, and troubleshooting).
+- **[User Guide](docs/src/guide.md)**, **[Physics & Equations](docs/src/physics.md)**, and **[API Reference](docs/src/api.md)** — built with `Documenter.jl`.
+- In Julia or Pluto, use `?function_name` (e.g., `?solve_envelope`, `?human_heat_release`) to inspect docstrings directly.
 
 ## Running Tests
 
