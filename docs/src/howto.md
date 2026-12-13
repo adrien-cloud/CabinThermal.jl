@@ -117,15 +117,15 @@ Always pass occupant and ventilation parameters explicitly in your project noteb
 | :--- | :---: | :--- | :---: | :---: |
 | Sleeping | `40` | Light summer (t-shirt, shorts) | `0.50` | `1.15` |
 | Seated, quiet | `60` | Light indoor / office | `0.70` | `1.20` |
-| Seated, relaxed / routine flight | `70` | Military uniform + seat | `0.87` | `1.23` |
+| Seated, relaxed / routine flight | `70` | Jacket / trousers + seat | `0.87` | `1.23` |
 | Piloting / active controls | `105` | Heavy winter / flight suit | `1.20` | `1.30` |
 
 ### Typical Fresh-Air Ventilation Norms
 
 | Standard | Application | `V_fresh_per_person` |
 | :--- | :--- | :--- |
-| FAR / JAR 25.831 | Civil & military aircraft | `282e-3 / 60` m³/s (`282 L/min`) |
-| MIL-STD-1472F | Military compartments | `570e-3 / 60` m³/s (`570 L/min`) |
+| FAR / JAR 25.831 | Commercial & transport aircraft | `282e-3 / 60` m³/s (`282 L/min`) |
+| ASHRAE 62.1 | Office / passenger spaces | `510e-3 / 60` m³/s (`510 L/min`) |
 | EN 13779 (IDA 2 / 3) | Buildings (medium / moderate) | `750e-3 / 60` / `483.3e-3 / 60` m³/s |
 
 ```julia

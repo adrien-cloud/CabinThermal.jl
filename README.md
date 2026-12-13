@@ -10,7 +10,7 @@ A lightweight, general-purpose Julia package for steady-state **cabin, vehicle, 
 
 ## Overview
 
-`CabinThermal.jl` provides clean, composable building blocks to compute the steady-state thermal and moisture balance of any enclosed space — aircraft cabins, passenger cars, armored vehicles, or conditioned rooms:
+`CabinThermal.jl` provides clean, composable building blocks to compute the steady-state thermal and moisture balance of any enclosed space — aircraft cabins, passenger cars, utility vans, or conditioned rooms:
 
 | Module | File | What it provides |
 | :--- | :--- | :--- |
