@@ -1,6 +1,12 @@
 # Steady-state opaque wall, glazing & full-enclosure energy balances
 
-"Solve inner surface temperature Ti [K] for a given outer temperature Te [K]."
+"""
+    inner_wall_temp(s, Te, cond)
+
+Solve the inner surface temperature `Ti` [K] of surface `s` for a given outer surface
+temperature `Te` [K] via fixed-point iteration on internal natural convection plus
+linearized interior radiation.
+"""
 function inner_wall_temp(s, Te, cond)
     R_cond  = s.R / s.A
     h_rad_i = 4.0 * cond.eps_int * SIGMA * cond.T_cab^3
@@ -11,7 +17,13 @@ function inner_wall_temp(s, Te, cond)
     return fixed_point(next_Ti, cond.T_cab + 0.1 * (Te - cond.T_cab))
 end
 
-"Solve steady-state energy balance Q_ext(Te) = Q_cond(Te) for an opaque surface."
+"""
+    solve_opaque_surface(s, cond)
+
+Solve the steady-state energy balance `Q_ext(Te) = Q_cond(Te)` for opaque surface `s`
+using bisection on `Te`. Returns `(name, A, Te, Ti, he, hi_eff, U, Q_in)` with
+temperatures in °C and `Q_in` [W] positive into the enclosure.
+"""
 function solve_opaque_surface(s, cond)
     sol    = solar_gains(s, cond)
     R_cond = s.R / s.A
@@ -31,7 +43,12 @@ function solve_opaque_surface(s, cond)
     return (name=s.name, A=s.A, Te=Te-T0_K, Ti=Ti-T0_K, he=he, hi_eff=hi, U=U, Q_in=Q_cond(Te))
 end
 
-"Solve steady-state glazing thermal & transmitted solar balance (U-value + SHGC)."
+"""
+    solve_window_surface(s, cond; shgc_diff=0.75)
+
+Solve the steady-state thermal conduction/convection and transmitted solar gain for glazing
+surface `s` using the U-value + SHGC method. Returns `(name, A, Te, Ti, he, hi_eff, U, Q_in)`.
+"""
 function solve_window_surface(s, cond; shgc_diff=0.75)
     sol     = solar_gains(s, cond)
     h_rad_i = 4.0 * cond.eps_int * SIGMA * cond.T_cab^3
@@ -52,7 +69,13 @@ function solve_window_surface(s, cond; shgc_diff=0.75)
     return (name=s.name, A=s.A, Te=Te-T0_K, Ti=Ti-T0_K, he=he, hi_eff=hi, U=Uw, Q_in=Q_in)
 end
 
-"Solve all enclosure surfaces and compute total Q_walls [W], mean radiant T_r [C], and operative t_o [C]."
+"""
+    solve_envelope(surfaces, A_adiabatic, cond)
+
+Solve all surfaces in `surfaces`, sum total envelope heat transfer `Q_walls` [W], and compute
+the area-weighted mean radiant temperature `T_r` [°C] and operative temperature `t_o` [°C]
+(including any adiabatic interior partition area `A_adiabatic` [m²] held at `cond.T_cab`).
+"""
 function solve_envelope(surfaces, A_adiabatic, cond)
     surfs   = [s.kind == :window ? solve_window_surface(s, cond) : solve_opaque_surface(s, cond) for s in surfaces]
     Q_walls = sum(x.Q_in for x in surfs)

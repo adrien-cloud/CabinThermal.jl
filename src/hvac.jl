@@ -1,11 +1,43 @@
 # Compressible flow, cabin ventilation/recirculation & air-cycle ECS sizing
 
-stagnation_temp(T_a, Ma)               = T_a * (1.0 + 0.5 * (GAMMA - 1.0) * Ma^2)
-eckert_ref_temp(T_a, T_T)              = 0.5 * (T_a + T_T) + 0.22 * (T_T - T_a)
-adiabatic_wall_temp(T_a, T_T, Pr_star) = T_a + Pr_star^(1/3) * (T_T - T_a)
-bleed_temp(T_T, pi_c)                  = T_T * pi_c^((GAMMA - 1.0) / GAMMA)
+"""
+    stagnation_temp(T_a, Ma)
 
-"Coupled cabin ventilation, supply temperature clamping & recirculation solver."
+Total (stagnation) air temperature [K] for static temperature `T_a` [K] and Mach number `Ma`.
+"""
+stagnation_temp(T_a, Ma) = T_a * (1.0 + 0.5 * (GAMMA - 1.0) * Ma^2)
+
+"""
+    eckert_ref_temp(T_a, T_T)
+
+Eckert reference temperature [K] for evaluating compressible turbulent boundary-layer properties.
+"""
+eckert_ref_temp(T_a, T_T) = 0.5 * (T_a + T_T) + 0.22 * (T_T - T_a)
+
+"""
+    adiabatic_wall_temp(T_a, T_T, Pr_star)
+
+Adiabatic wall (recovery) temperature [K] for a turbulent boundary layer (`r = Pr^(1/3)`).
+"""
+adiabatic_wall_temp(T_a, T_T, Pr_star) = T_a + Pr_star^(1/3) * (T_T - T_a)
+
+"""
+    bleed_temp(T_T, pi_c)
+
+Isentropic compressor bleed air temperature [K] from stagnation temperature `T_T` [K]
+and compression ratio `pi_c`.
+"""
+bleed_temp(T_T, pi_c) = T_T * pi_c^((GAMMA - 1.0) / GAMMA)
+
+"""
+    solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
+                      V_fresh_per_person=282e-3/60, m_fresh_per_person=0.25/60)
+
+Solve the coupled cabin sensible energy, fresh-air ventilation, supply temperature clamping,
+recirculation, and moisture mass balances.
+
+Returns `(Q_sens_net, m_fresh, CO2_ppm, recirc, T_sup_K, T_sup, m_sup, m_rec, x_sup, x_cab, phi_cab, h_cab_J, h_sup_J)`.
+"""
 function solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
                            V_fresh_per_person=282e-3 / 60.0,
                            m_fresh_per_person=0.25 / 60.0)
@@ -16,23 +48,30 @@ function solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
 
     function solve_given_xcab(x_cab_in)
         m_fresh = max(cond.N * m_fresh_per_person, V_fresh / v_dry_air(cond.T_cab, cond.P_cab, x_cab_in))
-        T_fresh = bisect(T -> m_fresh * (h_cab_fresh - h_moist(T, cond.P_cab, cond.x_amb)) - Q_sens_net, 180.0, 520.0)
-        recirc  = !(cond.T_sup_min <= T_fresh <= cond.T_sup_max)
-        T_sup   = recirc ? clamp(T_fresh, cond.T_sup_min, cond.T_sup_max) : T_fresh
+        f_T(T)  = m_fresh * (h_cab_fresh - h_moist(T, cond.P_cab, cond.x_amb)) - Q_sens_net
+
+        if f_T(cond.T_sup_min) < 0.0
+            recirc, T_sup = true, cond.T_sup_min
+        elseif f_T(cond.T_sup_max) > 0.0
+            recirc, T_sup = true, cond.T_sup_max
+        else
+            recirc = false
+            T_sup  = bisect(f_T, cond.T_sup_min, cond.T_sup_max)
+        end
 
         if !recirc
             m_sup, m_rec, x_sup = m_fresh, 0.0, cond.x_amb
             x_cab = x_sup + m_evap / m_sup
         else
             function next_xmix(xm)
-                xs = min(xm, W_sat(T_sup, cond.P_cab))
+                xs = min(max(xm, 0.0), W_sat(T_sup, cond.P_cab))
                 ms = Q_sens_net / (h_moist(cond.T_cab, cond.P_cab, xs) - h_moist(T_sup, cond.P_cab, xs))
                 mr = max(0.0, ms - m_fresh)
                 xc = xs + m_evap / ms
                 return (m_fresh * cond.x_amb + mr * xc) / ms
             end
             x_mix = fixed_point(next_xmix, cond.x_amb)
-            x_sup = min(x_mix, W_sat(T_sup, cond.P_cab))
+            x_sup = min(max(x_mix, 0.0), W_sat(T_sup, cond.P_cab))
             m_sup = Q_sens_net / (h_moist(cond.T_cab, cond.P_cab, x_sup) - h_moist(T_sup, cond.P_cab, x_sup))
             m_rec = max(0.0, m_sup - m_fresh)
             x_cab = x_sup + m_evap / m_sup
@@ -51,7 +90,13 @@ function solve_ventilation(cond, Q_walls, Q_elec, occ, m_evap;
             h_sup_J=h_moist(st.T_sup, cond.P_cab, st.x_sup))
 end
 
-"Ideal air-handling coil load & air-cycle pack / hot trim-air split."
+"""
+    solve_ecs_loads(cond, vent)
+
+Compute the idealized air-handling coil load `Q_coil_tot` [kW] and the air-cycle
+Environmental Control System (ECS) pack/trim mass flows (`m_pack`, `m_trim` [kg/s])
+and thermal loads (`Q_pack`, `Q_aux` [kW]).
+"""
 function solve_ecs_loads(cond, vent)
     h_amb = h_moist(cond.T_amb, cond.P_cab, cond.x_amb)
     mix   = mix_streams(vent.m_fresh, cond.x_amb, h_amb, vent.m_rec, vent.x_cab, vent.h_cab_J)
