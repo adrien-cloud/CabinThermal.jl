@@ -148,19 +148,21 @@ function solve_ecs_loads(cond, vent)
     h_bleed = h_moist(cond.T_bleed, cond.P_cab, cond.x_amb)
     h_pack  = h_moist(cond.T_pack, cond.P_cab, x_pack)
 
-    if cond.is_cruise && !vent.recirc
-        m_trim = vent.m_fresh * (vent.h_sup_J - h_pack) / (h_bleed - h_pack)
-        m_pack = vent.m_fresh - m_trim
-        Q_pack = m_pack * (h_pack - h_bleed)
-        Q_aux  = 0.0
-    elseif cond.is_cruise && vent.recirc
-        m_pack, m_trim = 0.0, vent.m_fresh
-        Q_pack = 0.0
-        Q_aux  = max(0.0, vent.m_sup * vent.h_sup_J - (vent.m_fresh * h_bleed + vent.m_rec * vent.h_cab_J))
-    else
+    m_trim_raw = ((vent.m_sup * vent.h_sup_J - vent.m_rec * vent.h_cab_J) - vent.m_fresh * h_pack) / (h_bleed - h_pack)
+
+    if m_trim_raw < 0.0
         m_pack = max(vent.m_fresh, vent.m_sup * (cond.T_cab - vent.T_sup_K) / (cond.T_cab - cond.T_pack))
         m_trim = 0.0
-        Q_pack = m_pack * (h_pack - h_amb)
+        Q_pack = m_pack * (h_pack - h_bleed)
+        Q_aux  = 0.0
+    elseif m_trim_raw > vent.m_fresh
+        m_pack, m_trim = 0.0, vent.m_fresh
+        Q_pack = 0.0
+        Q_aux  = vent.m_sup * vent.h_sup_J - (vent.m_fresh * h_bleed + vent.m_rec * vent.h_cab_J)
+    else
+        m_trim = m_trim_raw
+        m_pack = vent.m_fresh - m_trim
+        Q_pack = m_pack * (h_pack - h_bleed)
         Q_aux  = 0.0
     end
 
